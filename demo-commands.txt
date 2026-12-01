@@ -1,0 +1,24 @@
+menu
+new-order --table 5
+add burger --addon extra-cheese --addon bbq-sauce --qty 2
+add lemonade --qty 1
+submit
+kitchen next
+kitchen ready 1
+undo
+kitchen ready 1
+deliver 1
+deliver 1
+new-order --table 2 --note "No onions"
+add pizza --qty 1
+submit
+preset breakfast --table 3 --urgent
+kitchen strategy priority
+kitchen queue
+cancel 2
+undo
+kitchen strategy shortest
+kitchen next
+receipt 1
+log
+exit

@@ -1,0 +1,26 @@
+@startuml
+title Sequence Diagram 6: Observer Pattern (Status Notifications & Allergen Alert)
+
+participant "order:Order" as Order
+participant "display:KitchenDisplay" as Display
+participant "waiter:WaiterNotifier" as Waiter
+
+Order -> Order : transitionTo(PreparingState)
+activate Order
+Order -> Order : create OrderNotification(id, table, "PLACED", "PREPARING", urgent, eta, allergens)
+
+Order -> Display : onOrderStatusChanged(notification)
+activate Display
+Display -> Display : format status + "[ALLERGEN ALERT: milk]"
+Display --> Order : void
+deactivate Display
+
+Order -> Waiter : onOrderStatusChanged(notification)
+activate Waiter
+Waiter -> Waiter : format table status update
+Waiter --> Order : void
+deactivate Waiter
+
+deactivate Order
+
+@enduml

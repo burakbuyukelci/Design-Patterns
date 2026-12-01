@@ -1,0 +1,28 @@
+@startuml
+title Order Lifecycle - State Machine Diagram
+
+[*] --> PLACED : submitOrder()
+
+PLACED --> PREPARING : start()
+PLACED --> CANCELLED : cancel()
+
+PREPARING --> READY : markReady()
+PREPARING --> PLACED : revert() [undo]
+
+READY --> DELIVERED : deliver()
+READY --> PREPARING : revert() [undo]
+
+DELIVERED --> [*]
+CANCELLED --> [*]
+
+note right of PLACED
+  Cancellation is allowed
+  ONLY in PLACED state.
+end note
+
+note bottom of DELIVERED
+  Terminal states (DELIVERED, CANCELLED)
+  reject all further transitions and undo.
+end note
+
+@enduml

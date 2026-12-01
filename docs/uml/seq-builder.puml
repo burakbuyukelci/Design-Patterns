@@ -1,0 +1,30 @@
+@startuml
+title Sequence Diagram 2: Builder Pattern (Order Construction)
+
+actor Waiter
+participant "cli:RestaurantCli" as CLI
+participant "builder:OrderBuilder" as Builder
+participant "order:Order" as Order
+participant "queue:KitchenQueue" as Queue
+
+Waiter -> CLI : new-order --table 5
+CLI -> Builder : new OrderBuilder().forTable(5)
+activate Builder
+
+Waiter -> CLI : add burger --addon extra-cheese --qty 2
+CLI -> Builder : addItem(decoratedBurger, 2)
+
+Waiter -> CLI : add lemonade --qty 1
+CLI -> Builder : addItem(lemonade, 1)
+
+Waiter -> CLI : submit
+CLI -> Builder : build()
+Builder -> Builder : validate(tableNumber > 0, !items.isEmpty())
+Builder -> Order ** : new Order(id, table=5, items, note, priority, observers)
+Builder --> CLI : order
+deactivate Builder
+
+CLI -> Queue : submitOrder(order)
+CLI --> Waiter : Order #1 PLACED, ETA 18 min, allergens: milk
+
+@enduml

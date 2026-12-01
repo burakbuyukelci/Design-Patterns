@@ -1,0 +1,25 @@
+@startuml
+title Sequence Diagram 4: State Pattern (PlacedState -> PreparingState)
+
+participant "cmd:PrepareOrderCommand" as Cmd
+participant "order:Order" as Order
+participant "placed:PlacedState" as Placed
+participant "preparing:PreparingState" as Preparing
+
+Cmd -> Order : start()
+activate Order
+Order -> Placed : start(this)
+activate Placed
+Placed -> Preparing ** : new PreparingState()
+Placed -> Order : transitionTo(preparing)
+activate Order
+Order -> Order : state = preparing
+Order -> Order : notifyObservers("PLACED", "PREPARING")
+Order --> Placed : void
+deactivate Order
+Placed --> Order : void
+deactivate Placed
+Order --> Cmd : void
+deactivate Order
+
+@enduml

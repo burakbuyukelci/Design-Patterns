@@ -1,0 +1,35 @@
+@startuml
+title Sequence Diagram 1: Decorator Pattern (getPrice Chain)
+
+actor Waiter
+participant "cli:RestaurantCli" as CLI
+participant "bbq:BbqSauce" as BBQ
+participant "cheese:ExtraCheese" as Cheese
+participant "burger:Burger" as Burger
+
+Waiter -> CLI : add burger --addon extra-cheese --addon bbq-sauce
+CLI -> Burger : new Burger()
+CLI -> Cheese : new ExtraCheese(burger)
+CLI -> BBQ : new BbqSauce(cheese)
+
+CLI -> BBQ : getPrice()
+activate BBQ
+BBQ -> Cheese : getPrice()
+activate Cheese
+Cheese -> Burger : getPrice()
+activate Burger
+Burger --> Cheese : 12.00
+deactivate Burger
+Cheese --> BBQ : 13.50 (+1.50)
+deactivate Cheese
+BBQ --> CLI : 14.25 (+0.75)
+deactivate BBQ
+
+CLI -> BBQ : getAllergens()
+BBQ -> Cheese : getAllergens()
+Cheese -> Burger : getAllergens()
+Burger --> Cheese : []
+Cheese --> BBQ : ["milk"]
+BBQ --> CLI : ["milk"]
+
+@enduml

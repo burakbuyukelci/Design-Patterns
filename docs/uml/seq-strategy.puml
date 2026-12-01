@@ -1,0 +1,27 @@
+@startuml
+title Sequence Diagram 5: Strategy Pattern (Dynamic Queue Reordering)
+
+actor KitchenStaff
+participant "cli:RestaurantCli" as CLI
+participant "queue:KitchenQueue" as Queue
+participant "strategy:PriorityStrategy" as Strategy
+
+KitchenStaff -> CLI : kitchen strategy priority
+CLI -> Strategy ** : new PriorityStrategy()
+CLI -> Queue : setStrategy(strategy)
+activate Queue
+Queue -> Queue : this.strategy = strategy
+Queue -> Queue : reorderPending()
+Queue -> Strategy : sort(pendingOrders)
+activate Strategy
+Strategy --> Queue : sortedOrders (URGENT first, then ID asc)
+deactivate Strategy
+Queue -> Queue : recordLog("STRATEGY")
+Queue --> CLI : void
+deactivate Queue
+
+KitchenStaff -> CLI : kitchen next
+CLI -> Queue : processNext()
+Queue -> Queue : pick sortedOrders.get(0)
+
+@enduml

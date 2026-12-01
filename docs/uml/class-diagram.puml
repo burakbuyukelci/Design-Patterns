@@ -1,0 +1,237 @@
+@startuml
+title Restaurant Ordering & Kitchen Management System - Class Diagram
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "restaurant.cli" {
+  class Main {
+    +main(args: String[]): void
+  }
+  class RestaurantCli {
+    -catalog: MenuCatalog
+    -kitchenQueue: KitchenQueue
+    -orderDirector: OrderDirector
+    -currentDraft: OrderBuilder
+    +run(in: InputStream): void
+    +processLine(rawLine: String): boolean
+  }
+  class CommandParser {
+    +tokenize(line: String): List<String>
+  }
+}
+
+package "restaurant.menu" {
+  enum MenuCategory {
+    STARTER
+    MAIN
+    DRINK
+    DESSERT
+  }
+  interface MenuItem {
+    +getName(): String
+    +getDescription(): String
+    +getPrice(): double
+    +getPrepTimeMinutes(): int
+    +getAllergens(): Set<String>
+    +getCategory(): MenuCategory
+  }
+  abstract class BaseMenuItem
+  class Burger
+  class Pizza
+  class CaesarSalad
+  class Coffee
+  class Lemonade
+  class Cheesecake
+  class MenuCatalog {
+    +createItem(key: String): MenuItem
+    +applyAddOn(item: MenuItem, addOnKey: String): MenuItem
+    +createCustomizedItem(key: String, addOns: List<String>): MenuItem
+    +formatMenu(): String
+  }
+}
+
+package "restaurant.menu.addon" {
+  abstract class AddOnDecorator {
+    #wrappedItem: MenuItem
+  }
+  class ExtraCheese
+  class BbqSauce
+  class LargeSize
+  class CrispyBacon
+  class Jalapeno
+  class OatMilk
+}
+
+package "restaurant.order" {
+  enum OrderPriority {
+    NORMAL
+    URGENT
+  }
+  class OrderItem <<record>> {
+    +item: MenuItem
+    +quantity: int
+    +getLineTotal(): double
+    +getLinePrepTimeMinutes(): int
+  }
+  class Order {
+    -id: int
+    -tableNumber: int
+    -items: List<OrderItem>
+    -note: String
+    -priority: OrderPriority
+    -state: OrderState
+    -observers: List<OrderObserver>
+    +start(): void
+    +markReady(): void
+    +deliver(): void
+    +cancel(): void
+    +revert(): void
+    +transitionTo(nextState: OrderState): void
+    +getTotalPrice(): double
+    +getEstimatedPrepTimeMinutes(): int
+    +getAllergens(): Set<String>
+    +formatReceipt(): String
+  }
+  class OrderBuilder {
+    +forTable(tableNumber: int): OrderBuilder
+    +addItem(item: MenuItem, qty: int): OrderBuilder
+    +note(note: String): OrderBuilder
+    +priority(priority: OrderPriority): OrderBuilder
+    +urgent(): OrderBuilder
+    +build(): Order
+  }
+  class OrderDirector {
+    +constructQuickBreakfast(builder: OrderBuilder, table: int): Order
+    +constructKidsMenu(builder: OrderBuilder, table: int): Order
+  }
+}
+
+package "restaurant.order.state" {
+  interface OrderState {
+    +getName(): String
+    +start(order: Order): void
+    +markReady(order: Order): void
+    +deliver(order: Order): void
+    +cancel(order: Order): void
+    +revert(order: Order): void
+  }
+  abstract class AbstractOrderState
+  class PlacedState
+  class PreparingState
+  class ReadyState
+  class DeliveredState
+  class CancelledState
+  class InvalidStateTransitionException
+}
+
+package "restaurant.kitchen" {
+  interface KitchenCommand {
+    +execute(): void
+    +undo(): void
+    +isUndoable(): boolean
+    +getActionName(): String
+    +getOrderId(): int
+  }
+  class PrepareOrderCommand
+  class MarkReadyCommand
+  class DeliverOrderCommand
+  class CancelOrderCommand
+  class CommandLogEntry <<record>>
+  class KitchenQueue {
+    -ordersById: Map<Integer, Order>
+    -pendingOrders: List<Order>
+    -commandHistory: Deque<KitchenCommand>
+    -commandLog: List<CommandLogEntry>
+    -strategy: QueueOrderingStrategy
+    +submitOrder(order: Order): void
+    +setStrategy(strategy: QueueOrderingStrategy): void
+    +processNext(): Order
+    +markReady(orderId: int): Order
+    +deliverOrder(orderId: int): Order
+    +cancelOrder(orderId: int): Order
+    +undoLast(): KitchenCommand
+  }
+}
+
+package "restaurant.kitchen.strategy" {
+  interface QueueOrderingStrategy {
+    +getName(): String
+    +sort(pendingOrders: List<Order>): List<Order>
+  }
+  class FifoStrategy
+  class PriorityStrategy
+  class ShortestPrepTimeStrategy
+}
+
+package "restaurant.notification" {
+  class OrderNotification <<record>>
+  interface OrderObserver {
+    +onOrderStatusChanged(notification: OrderNotification): void
+  }
+  class KitchenDisplay
+  class WaiterNotifier
+}
+
+' Relationships
+Main --> RestaurantCli
+RestaurantCli --> MenuCatalog
+RestaurantCli --> KitchenQueue
+RestaurantCli --> OrderBuilder
+RestaurantCli --> OrderDirector
+RestaurantCli ..> CommandParser
+
+MenuItem <|.. BaseMenuItem
+BaseMenuItem <|-- Burger
+BaseMenuItem <|-- Pizza
+BaseMenuItem <|-- CaesarSalad
+BaseMenuItem <|-- Coffee
+BaseMenuItem <|-- Lemonade
+BaseMenuItem <|-- Cheesecake
+MenuItem <|.. AddOnDecorator
+AddOnDecorator o--> MenuItem : wraps
+AddOnDecorator <|-- ExtraCheese
+AddOnDecorator <|-- BbqSauce
+AddOnDecorator <|-- LargeSize
+AddOnDecorator <|-- CrispyBacon
+AddOnDecorator <|-- Jalapeno
+AddOnDecorator <|-- OatMilk
+MenuCatalog ..> MenuItem
+
+Order *-- "1..*" OrderItem
+OrderItem --> MenuItem
+Order --> OrderPriority
+Order o--> OrderState
+Order o--> "*" OrderObserver
+OrderBuilder ..> Order : builds
+OrderDirector ..> OrderBuilder
+
+OrderState <|.. AbstractOrderState
+AbstractOrderState <|-- PlacedState
+AbstractOrderState <|-- PreparingState
+AbstractOrderState <|-- ReadyState
+AbstractOrderState <|-- DeliveredState
+AbstractOrderState <|-- CancelledState
+
+KitchenCommand <|.. PrepareOrderCommand
+KitchenCommand <|.. MarkReadyCommand
+KitchenCommand <|.. DeliverOrderCommand
+KitchenCommand <|.. CancelOrderCommand
+KitchenQueue o--> "*" KitchenCommand : executes/logs
+KitchenQueue *-- "*" CommandLogEntry
+KitchenQueue o--> "1" QueueOrderingStrategy
+KitchenQueue o--> "*" Order
+PrepareOrderCommand --> Order
+MarkReadyCommand --> Order
+DeliverOrderCommand --> Order
+CancelOrderCommand --> Order
+
+QueueOrderingStrategy <|.. FifoStrategy
+QueueOrderingStrategy <|.. PriorityStrategy
+QueueOrderingStrategy <|.. ShortestPrepTimeStrategy
+
+OrderObserver <|.. KitchenDisplay
+OrderObserver <|.. WaiterNotifier
+OrderObserver ..> OrderNotification
+
+@enduml

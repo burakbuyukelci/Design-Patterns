@@ -1,0 +1,41 @@
+@startuml
+title Sequence Diagram 3: Command Pattern (Queue Execution & Undo)
+
+actor KitchenStaff
+participant "cli:RestaurantCli" as CLI
+participant "queue:KitchenQueue" as Queue
+participant "cmd:PrepareOrderCommand" as Cmd
+participant "order:Order" as Order
+
+KitchenStaff -> CLI : kitchen next
+CLI -> Queue : processNext()
+activate Queue
+Queue -> Queue : nextOrder = pendingOrders.get(0)
+Queue -> Cmd ** : new PrepareOrderCommand(queue, nextOrder)
+Queue -> Cmd : execute()
+activate Cmd
+Cmd -> Queue : removeFromPending(nextOrder)
+Cmd -> Order : start()
+Order --> Cmd : state = PREPARING
+Cmd --> Queue : void
+deactivate Cmd
+Queue -> Queue : commandHistory.push(cmd) & recordLog("PREPARE")
+Queue --> CLI : nextOrder
+deactivate Queue
+
+KitchenStaff -> CLI : undo
+CLI -> Queue : undoLast()
+activate Queue
+Queue -> Cmd : isUndoable() -> true
+Queue -> Cmd : undo()
+activate Cmd
+Cmd -> Order : revert()
+Order --> Cmd : state = PLACED
+Cmd -> Queue : requeue(nextOrder)
+Cmd --> Queue : void
+deactivate Cmd
+Queue -> Queue : recordLog("UNDO")
+Queue --> CLI : cmd
+deactivate Queue
+
+@enduml
